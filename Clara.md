@@ -1,51 +1,34 @@
 This plugin is very much experimental at this point, so I would be very grateful if you report any issues or crashes. Currently only Linux/OSX 64-bit builds are present.
 
-The way this plugin works in practice is as follows. You're working on a big CMake-enabled project and you have your build folder somewhere with your build artifacts. In your top-level CMakeLists.txt file, you must have the line
-```cmake
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-```
-somewhere, or you could configure your build folder with the option
-```shell
-$ cmake -DCMAKE_EXPORT_COMPILE_COMMANDS=ON ...
-```
-So that's the first step. The second step is to let Clara know where that build folder is. You do that by having a `.sublime-project` file, and in that project file you add the following dictionary:
-```json
-"cmake":
-{
-    "build_folder": "${project_path}/build"
-}
-```
-Indeed, this supports any of the sublime-provided `${...}` variables, so you can point to the build folder relative to your project source folder.
+# Machine-Specific Steps
 
-The above two steps need to be performed for every new project. There are also some settings that need to be set up for the Clara plugin itself. In particular, Clara needs to know where all of the system headers on your platform are located. You can set that up by running the command
-```
-Clara: Generate System Headers
-```
-from the command palette. This calls a subprocess and assumes that the `clang` binary is present on your system.
-Another optional thing you can do for set up is to write default C++-syntax-specific completion settings to your Packages/User directory. You can do that by running the command
-```
-Clara: Create Auto-Complete Triggers
-```
-If such a file already exists, it will prompt you.
+First things first. You need to tell this plugin where your standard libraries are located. Run the command
 
-And that's it, at that point you should get auto-completion results in implementation files (`.cpp`) of your project.
+    Clara: Generate System Headers
 
-I use this plugin myself (of course), and I am aware that in some rare cases it might crash the `plugin_host` executable. Just restart sublime in that case and everything should be fine. These issues seem to stem from the clang library, so I'm not sure how to deal with that.
+from the command palette. You need a working clang compiler in order for this command to work! Save the results to your user settings by saving the presented file. You should run this command for every machine that you want to use this plugin on. It saves settings per user@machine, so that you can safely share your user settings in a Dropbox or a git repo.
 
-Some limitations:
+Next thing for every machine is auto-complete triggers. Run the command
 
-1. Doesn't do auto-completion in header files.
-2. Must parse an implementation file before use.
-3. Doesn't cache parsed files for later use.
-4. Might crash `plugin_host` in some cases.
+    Clara: Create Auto-Complete Triggers
 
-Points (1) and (3) I'd like to fix sometime in the future. Point (2) is unavoidable, although with point (3) should not be a nuisance. Fixing point (4) would require me to analyze the clang library, which could be time-consuming.
+to write the right completion triggers to your user directory. these two commands take care of machine-specific settings.
 
-Some pros:
+# Project-specific steps
 
-1. Very responsive.
-2. Easy to get up and running.
-3. Compilation-options-aware.
+Like most clang-enabled tools like clang-format  and clang-tidy, this plugin wants to know what your compilation commands are for every implementation file that you're compiling. This problem has come up so many times that people have invented a standard way to read your compilation commands. Basically, you must have a file called
+
+    compile_commands.json
+
+somewhere for your project. In the future, formats other than JSON might be supported, but in practice all tools will write a JSON file describing all compilation commands that you pass to the compiler when you compile a target. Clara needs the directory where this file is located to give you precise auto-completion results. I solve this by requiring you to specify this directory in your `"settings"` dictionary of your `.sublime-project`. So, Clara will *only* work when you're in project mode in Sublime Text, and when you have the following key-value in your `"settings"` dictionary:
+
+    "compile_commands": "<dir/to/your/compile_commands>"
+
+Note that you could use Sublime variable substitutions like
+
+    "compile_commands": "${project_path:folder}/build"
+
+The `"compile_commands"` setting is consulted via a `sublime.Settings` object, so you could also put `"compile_commands"` in your user settings, but I don't recommend that for obvious reasons.
 
 You can tweak the options by going to Preferences -> Packages Settings -> Clara -> Settings. Copy and paste some of the settings from the Default settings to your User settings and tweak them however you like. For instance, in the Default settings there is the line
 ```json
